@@ -124,6 +124,17 @@ export async function connectDb(
   options: { autoMigrate?: boolean } = {},
 ): Promise<Database> {
   const url = process.env.DATABASE_URL?.trim();
+
+  if (!url && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "DATABASE_URL is not set while running in production. " +
+        "Embedded PGlite must never serve production traffic because its data lives " +
+        "on an ephemeral filesystem and is lost on every redeploy. " +
+        "Set DATABASE_URL to a hosted Postgres connection string (see deploy/README.md), " +
+        "or run with NODE_ENV unset or set to development.",
+    );
+  }
+
   const db = url ? await createPostgres(url) : await createPglite();
 
   if (options.autoMigrate) {

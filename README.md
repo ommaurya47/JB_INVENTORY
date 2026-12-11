@@ -300,7 +300,9 @@ A `schema_migrations` table records what has run.
 ## Going online (Vercel + Neon)
 
 The app is ready to host for free on Vercel with a free Neon Postgres database in Singapore,
-so every phone in the family sees the same data.
+so every phone in the family sees the same data. **Render works too:** `render.yaml` at the
+repo root defines the same app as a long-running Node server. Platform variable lists and
+first-deploy steps live in [`deploy/README.md`](deploy/README.md).
 
 1. **Create the database.** In [Neon](https://neon.tech) create a project in the
    **Singapore** region. Copy the **pooled** connection string — its host contains
@@ -308,9 +310,12 @@ so every phone in the family sees the same data.
    `postgresql://user:password@ep-…-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
 2. **Push the code** to a GitHub repository, then import that repository in
    [Vercel](https://vercel.com). The framework is detected as Next.js automatically.
+   Vercel builds with `npm run db:migrate && npm run build` (configured in `vercel.json`),
+   so every deployment applies pending migrations before building.
 3. **Set the environment variable** `DATABASE_URL` in Vercel → Project → Settings →
    Environment Variables, using the pooled string from step 1. Add the same variable to
-   Preview and Production.
+   Preview and Production, with build-time visibility selected (the build runs the
+   migrations). The full variable list is in [`deploy/vercel.env.example`](deploy/vercel.env.example).
 4. **Create the schema and first admin once.** From your own machine, with the production
    string in `.env.local` (or exported in the shell), run:
 
@@ -320,7 +325,7 @@ so every phone in the family sees the same data.
 
    That applies every migration and creates the admin from the `SEED_ADMIN_*` variables. It is
    idempotent, so running it again is safe.
-5. **Deploy.** Vercel builds with `npm run build`. Open the deployment, sign in as the admin,
+5. **Deploy.** Open the deployment, sign in as the admin,
    change the password, then add each family member in **Users**.
 
 Notes:
@@ -386,6 +391,9 @@ lib/
   services/settings.ts cached shared settings + database kind
   format.ts           INR, weights, pcs/kg, dates, brand mark
 db/migrations/        numbered .sql files
+deploy/               deployment docs + per-platform env templates
+render.yaml           Render blueprint (must stay at the repo root)
+vercel.json           Vercel config (must stay at the repo root)
 scripts/              migrate + seed CLIs
 tests/                node:test unit tests
 ```
